@@ -1,2 +1,51 @@
-# pinforge
-pin forge for pinterest
+# PinForge
+
+A free, AI-powered Pinterest pin maker that runs in the browser. No Canva, no sign-up, and no key required — the built-in copy generator and Pollinations image service work out of the box.
+
+- **Walkthrough video:** [`docs/pinforge-walkthrough.mp4`](docs/pinforge-walkthrough.mp4) (57s, silent, captioned)
+- **Full guide:** [GUIDE.md](GUIDE.md) — deploy, usage, shortcuts, troubleshooting
+
+## Run it
+
+```bash
+npm install
+npm run dev
+```
+
+Open the URL Vite prints (usually `http://localhost:5173`).
+
+To build a production bundle:
+
+```bash
+npm run build
+npm run preview
+```
+
+## Publish it free on Render
+
+1. Push the folder to a GitHub repo.
+2. Render Dashboard → **New +** → **Blueprint** → connect the repo → **Apply**.
+   (`render.yaml` is included, so no settings to fill in.)
+3. Your app is live at `https://<name>.onrender.com` in about two minutes.
+
+Manual alternative: **New +** → **Static Site**, build `npm ci && npm run build`, publish `dist`.
+Full steps and troubleshooting are in [GUIDE.md](GUIDE.md#1-publish-free-on-render).
+
+## What it does
+
+- **10 editable pin templates + a blank canvas** — every layer is real, editable DOM.
+- **AI copy studio** — generates a kicker, headline, subtitle, CTA, SEO description, and hashtags in three angles. Works offline with the built-in generator, or connect an OpenAI-compatible provider (OpenAI, OpenRouter, Groq, Ollama, custom) for higher-quality copy. Keys stay in `localStorage`.
+- **AI backgrounds** — describe a scene and Pollinations paints a pin-ready backdrop. The free-tier wordmark is trimmed automatically.
+- **Full editor** — drag, resize, rotate, snap to guides, inline text editing, fonts, colors, letter spacing, shapes, stickers, image upload, tint, grid, and safe margins.
+- **Export** — PNG or JPG at 1× or 2× (2000 × 3000), plus copy/paste-ready caption and hashtags.
+- **Autosave** — your latest design is kept in `localStorage` on this device.
+
+## Privacy
+
+- Designs and uploaded images never leave the browser unless you export them.
+- AI copy only calls a remote provider if you add your own API key.
+- AI backgrounds send the scene prompt to Pollinations (free, keyless).
+
+## Stack
+
+Vite · React 19 · TypeScript · Tailwind CSS v4 · Zustand · lucide-react · html-to-image. Fonts are self-hosted so exports are consistent and offline-friendly.
