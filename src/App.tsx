@@ -6,6 +6,7 @@ import { CanvasArea } from './components/CanvasArea'
 import { Inspector } from './components/Inspector'
 import { AiCopyDialog } from './components/AiCopyDialog'
 import { ExportDialog } from './components/ExportDialog'
+import { ProductStudio } from './components/ProductStudio'
 import { SettingsDialog } from './components/SettingsDialog'
 import { Toasts } from './components/Toasts'
 import { useEditor } from './store/editor'
@@ -198,6 +199,7 @@ export default function App() {
 
       <AiCopyDialog />
       <ExportDialog />
+      <ProductStudio />
       <SettingsDialog />
       <Toasts />
     </div>

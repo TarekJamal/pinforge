@@ -10,12 +10,14 @@ export function PinPreview({
   width,
   height,
   className,
+  exportId,
 }: {
   background: Background
   elements: PinElement[]
   width: number
   height: number
   className?: string
+  exportId?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const [containerWidth, setContainerWidth] = useState(0)
@@ -38,6 +40,7 @@ export function PinPreview({
     >
       {containerWidth > 0 && (
         <div
+          id={exportId}
           style={{
             position: 'absolute',
             top: 0,

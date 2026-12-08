@@ -1,4 +1,4 @@
-import { Check, CloudOff, Loader2, Pin, Redo2, Settings2, Sparkles, Undo2 } from 'lucide-react'
+import { Check, CloudOff, Loader2, Package, Pin, Redo2, Settings2, Sparkles, Undo2 } from 'lucide-react'
 import { useEditor } from '../store/editor'
 import { useSettings } from '../store/settings'
 import { cn } from '../lib/utils'
@@ -80,12 +80,27 @@ export function Header() {
         </button>
         <span className="mx-1 hidden h-5 w-px bg-line sm:block" />
         <button
+          className="btn btn-soft hidden md:inline-flex"
+          onClick={() => openDialog('product')}
+          title="Product Pin Studio"
+        >
+          <Package size={14} className="text-rose" />
+          Product pin
+        </button>
+        <button
+          className="icon-btn md:hidden"
+          onClick={() => openDialog('product')}
+          title="Product Pin Studio"
+        >
+          <Package size={16} className="text-rose" />
+        </button>
+        <button
           className="btn btn-soft hidden sm:inline-flex"
           onClick={() => setCopyDialogOpen(true)}
           title="AI copy studio"
         >
           <Sparkles size={14} className="text-violet" />
-          <span className="hidden md:inline">AI copy</span>
+          <span className="hidden lg:inline">AI copy</span>
         </button>
         <button
           className="icon-btn sm:hidden"

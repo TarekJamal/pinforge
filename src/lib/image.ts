@@ -20,7 +20,9 @@ function loadImage(src: string): Promise<HTMLImageElement> {
  * person can act on instead of "Image service returned 402".
  */
 async function imageServiceError(res: Response): Promise<string> {
-  if (res.status === 402 || res.status === 429) {
+  // Pollinations answers 402/429 when the shared free slot is used and has
+  // also started returning 403 for anonymous rate limits.
+  if (res.status === 402 || res.status === 403 || res.status === 429) {
     const header = res.headers.get('Retry-After')
     const seconds = header ? Math.round(Number(header)) : 0
     if (Number.isFinite(seconds) && seconds > 0) {

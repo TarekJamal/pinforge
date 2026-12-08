@@ -19,7 +19,7 @@ export function Modal({
   icon?: ReactNode
   children: ReactNode
   footer?: ReactNode
-  size?: 'sm' | 'md' | 'lg' | 'xl'
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'
 }) {
   useEffect(() => {
     if (!open) return
@@ -39,7 +39,9 @@ export function Modal({
         ? 'max-w-3xl'
         : size === 'xl'
           ? 'max-w-5xl'
-          : 'max-w-xl'
+          : size === '2xl'
+            ? 'max-w-7xl'
+            : 'max-w-xl'
 
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true">
