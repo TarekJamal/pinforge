@@ -29,7 +29,6 @@ const CHROME =
   process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const WIDTH = 1600
 const HEIGHT = 900
-const SPEED = 6 // how much to speed up the AI background wait
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -166,11 +165,11 @@ async function showIntro() {
         <div class="fade" style="margin-top:22px;font:400 108px/0.95 'Archivo Black',Inter,sans-serif;letter-spacing:-4px;color:#1b1723">
           PinForge<span style="color:#e8365d">.</span>
         </div>
-        <div class="fade" style="margin-top:18px;font:500 27px/1.4 Inter,sans-serif;color:#514a5f;max-width:720px;margin-left:auto;margin-right:auto">
-          The free AI Pinterest pin maker that lives in your browser.
+        <div class="fade" style="margin-top:18px;font:500 27px/1.4 Inter,sans-serif;color:#514a5f;max-width:760px;margin-left:auto;margin-right:auto">
+          Templates, AI copy, AI scenes — and a whole product batch from your photos.
         </div>
         <div class="fade" style="margin-top:30px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font:600 14px/1 Inter,sans-serif;color:#1b1723">
-          ${['AI copy', 'AI backgrounds', '10 templates', '2000 × 3000 export']
+          ${['AI copy', 'AI backgrounds', '10 templates', 'Product pin batches', '2000 × 3000 export']
             .map(
               (t) =>
                 `<span style="padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #e5ddd1">${t}</span>`,
@@ -321,6 +320,90 @@ async function typeInElement(selector, text, { contains, clear = true } = {}) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Product fixtures                                                    */
+/* ------------------------------------------------------------------ */
+
+// Draw three flat product photos on white so the browser cutout has
+// something realistic to remove, and the demo copy reads well.
+async function makeProductFixtures() {
+  const images = await page.evaluate(() => {
+    const draw = (kind, body, accent) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 900
+      canvas.height = 1100
+      const g = canvas.getContext('2d')
+      g.fillStyle = '#ffffff'
+      g.fillRect(0, 0, canvas.width, canvas.height)
+      g.fillStyle = body
+      if (kind === 'bag') {
+        g.fillRect(250, 330, 400, 470)
+        g.fillRect(330, 230, 240, 140)
+        g.fillStyle = accent
+        g.fillRect(300, 610, 300, 90)
+        g.fillRect(330, 250, 240, 40)
+      } else if (kind === 'bottle') {
+        g.fillRect(330, 300, 240, 620)
+        g.fillRect(380, 180, 140, 140)
+        g.fillStyle = accent
+        g.fillRect(360, 470, 180, 180)
+        g.fillStyle = body
+        g.beginPath()
+        g.arc(450, 185, 70, Math.PI, 0)
+        g.fill()
+      } else {
+        g.fillRect(220, 420, 460, 420)
+        g.beginPath()
+        g.arc(700, 575, 75, 0, Math.PI * 2)
+        g.fill()
+        g.fillStyle = accent
+        g.fillRect(220, 420, 460, 80)
+      }
+      g.strokeStyle = 'rgba(228, 218, 204, 0.9)'
+      g.lineWidth = 6
+      g.beginPath()
+      g.ellipse(450, 930, 290, 30, 0, 0, Math.PI * 2)
+      g.stroke()
+      return canvas.toDataURL('image/png').split(',')[1]
+    }
+    return [
+      draw('bag', '#2e6f8e', '#e8b04b'),
+      draw('bottle', '#7a5aa8', '#d8c27a'),
+      draw('mug', '#c25b45', '#f2d9c4'),
+    ]
+  })
+  const names = ['everyday-backpack.png', 'travel-bottle.png', 'ceramic-mug.png']
+  return images.map((b64, index) => {
+    const file = path.join(WORK, names[index])
+    fs.writeFileSync(file, Buffer.from(b64, 'base64'))
+    return file
+  })
+}
+
+async function scrollModalTo(position) {
+  await page.evaluate(({ position }) => {
+    const body = document.querySelector('[role="dialog"] .scroll-thin')
+    if (!body) return
+    body.scrollTo({
+      top: position === 'end' ? body.scrollHeight : position,
+      behavior: 'smooth',
+    })
+  }, { position })
+  await sleep(850)
+}
+
+async function scrollModalToHeading(text) {
+  await page.evaluate(({ text }) => {
+    const body = document.querySelector('[role="dialog"] .scroll-thin')
+    if (!body) return
+    const heading = [...body.querySelectorAll('h3')].find((node) =>
+      node.textContent.includes(text),
+    )
+    if (heading) heading.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, { text })
+  await sleep(850)
+}
+
+/* ------------------------------------------------------------------ */
 /* Recording                                                           */
 /* ------------------------------------------------------------------ */
 
@@ -357,6 +440,7 @@ await cdp.send('Page.startScreencast', {
 })
 
 const marks = {}
+let posterCaptured = false
 
 try {
   // 1 · Intro
@@ -397,9 +481,10 @@ try {
   marks.bgStart = (Date.now() - startedAt) / 1000
   await caption(4, 'Free via Pollinations — usually 10–30 seconds (sped up).')
 
-  // Pollinations occasionally answers 503 under load; retry a couple of times.
+  // Pollinations is a shared free service and can answer 402/403/429/503 under
+  // load. Try twice, then fall back to a built-in gradient so the tour finishes.
   let bgApplied = false
-  for (let attempt = 1; attempt <= 3 && !bgApplied; attempt++) {
+  for (let attempt = 1; attempt <= 2 && !bgApplied; attempt++) {
     await clickText('button', 'Generate background', { after: 300 })
     await sleep(700)
     try {
@@ -408,25 +493,30 @@ try {
           const bg = document.querySelector('#pin-export-node .pin-bg')
           if (bg && /url\(/.test(bg.style.backgroundImage)) return 'ok'
           const toast = [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' ')
-          return /could not|returned \d|try again/i.test(toast) ? 'err' : false
+          return /could not|returned \d|try again|cooling down/i.test(toast) ? 'err' : false
         },
-        { timeout: 90000, polling: 400 },
+        { timeout: 60000, polling: 400 },
       )
       bgApplied = (await handle.jsonValue()) === 'ok'
     } catch {
       bgApplied = false
     }
-    if (!bgApplied && attempt < 3) {
-      // The free tier answers 402 until its 45s slot reopens, so give it a full
-      // minute before trying again. The encode step speeds this wait up.
-      await caption(4, 'Free slot taken — retrying in a minute.')
-      await sleep(52000)
+    if (!bgApplied && attempt < 2) {
+      await caption(4, 'Free AI slot is busy — trying once more.')
+      await sleep(15000)
     }
   }
-  if (!bgApplied) throw new Error('AI background could not be generated after 3 attempts')
   marks.bgEnd = (Date.now() - startedAt) / 1000
   await sleep(600)
-  await caption(4, 'Applied — and the free-tier watermark is cropped out.')
+  if (bgApplied) {
+    await caption(4, 'Applied — and the free-tier watermark is cropped out.')
+  } else {
+    await caption(4, 'Free AI is busy — built-in backdrops still work.')
+    await clickText('.panel-tab', 'Backdrop', { exact: true, after: 600 })
+    await clickText('button', 'Gradient', { exact: true, after: 500 })
+    await clickText('button', 'Mint', { exact: true, after: 800 })
+    await caption(4, 'One click — and the text stays perfectly legible.')
+  }
   await sleep(1500)
 
   // 5 · Editing
@@ -450,13 +540,101 @@ try {
   await page.mouse.up()
   await sleep(900)
 
-  // 6 · Export
-  await caption(6, 'Export at 2× — 2000 × 3000 px, PNG or JPG.')
+  // 6 · Product Pin Studio
+  await caption(6, 'Now a full product batch — straight from photos.')
+  await clickText('button', 'Product pin', { exact: true, after: 1000 })
+  await page.waitForSelector('[role="dialog"]', { timeout: 15000 })
+  const fixtures = await makeProductFixtures()
+  const productInput = await page.$('[role="dialog"] input[type=file][multiple]')
+  if (!productInput) throw new Error('Product photo input not found')
+  await productInput.uploadFile(...fixtures)
+  await caption(6, 'Upload 1–5 photos. Backgrounds are cut out in the browser.')
+  await page.waitForFunction(
+    () => {
+      const dialog = document.querySelector('[role="dialog"]')
+      if (!dialog) return false
+      const badges = [...dialog.querySelectorAll('.cutout-checker span')].filter((node) =>
+        /cut out|original/i.test(node.textContent || ''),
+      )
+      const cut = badges.filter((node) => /cut out/i.test(node.textContent || '')).length
+      return /3\/5/.test(dialog.innerText) && cut === 3
+    },
+    { timeout: 45000, polling: 400 },
+  )
+  await sleep(900)
+
+  await scrollModalToHeading('Look and format')
+  await caption(7, 'Pick a look, a scene and up to four layouts.')
+  await clickText('[role="dialog"] button', 'Side by side', { exact: true, after: 260 })
+  await clickText('[role="dialog"] button', '3-up collage', { exact: true, after: 260 })
+  await clickText('[role="dialog"] button', 'Before / after', { exact: true, after: 260 })
+  await clickText('[role="dialog"] button', 'Promo badge', { exact: true, after: 650 })
+  await typeInElement(
+    '[role="dialog"] input[placeholder^="e.g. school backpack"]',
+    'everyday carry, travel, gifts',
+    { clear: true },
+  )
+  await sleep(350)
+
+  await scrollModalToHeading('Scene')
+  await caption(7, 'One free AI scene powers all four layouts.')
+  await clickText('[role="dialog"] button', 'Modern office', { after: 550 })
+  await sleep(500)
+
+  await scrollModalTo('end')
+  await caption(8, 'One scene, four layouts — plus SEO copy per pin.')
+  await sleep(650)
+  marks.productStart = (Date.now() - startedAt) / 1000
+  await clickText('[role="dialog"] button', 'Create 4 pins', { after: 350 })
+  await caption(8, 'Composing four pins with titles, captions and hashtags…')
+  await page.waitForFunction(
+    () => {
+      const dialog = document.querySelector('[role="dialog"]')
+      return Boolean(dialog && /product pins ready/i.test(dialog.innerText))
+    },
+    { timeout: 150000, polling: 500 },
+  )
+  marks.productEnd = (Date.now() - startedAt) / 1000
+  await sleep(900)
+
+  await scrollModalTo(0)
+  await caption(9, 'Four ready-to-post pins — edit copy, regenerate, or export.')
+  await sleep(1600)
+
+  // Crisp still for the README poster while the results grid is visible.
+  try {
+    await page.evaluate(() => {
+      const cursor = document.getElementById('__cursor')
+      if (cursor) cursor.style.opacity = '0'
+    })
+    await page.screenshot({ path: path.join(DOCS, 'walkthrough-poster.png') })
+    posterCaptured = true
+  } catch {
+    // Keep the recorded frame poster fallback below.
+  }
+  await page.evaluate(() => {
+    const cursor = document.getElementById('__cursor')
+    if (cursor) cursor.style.opacity = '1'
+  })
+
+  await caption(9, 'Send one to the editor, or download the batch as a ZIP.')
+  await sleep(1100)
+  await clickText('[role="dialog"] article button', 'Use this pin', { after: 700 })
+  await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), {
+    timeout: 15000,
+    polling: 200,
+  })
+  await sleep(1300)
+  await caption(10, 'The pin opens fully editable — layers, type, colours and caption.')
+  await sleep(1500)
+
+  // 7 · Export at 2×
+  await caption(11, 'Export at 2× — 2000 × 3000 px, PNG or JPG.')
   await clickText('button', 'Export pin', { after: 900 })
   await sleep(600)
   const before = new Set(fs.readdirSync(DOWNLOADS))
   await clickText('button', 'Download pin', { after: 300 })
-  await caption(6, 'Caption and hashtags are saved with the design.')
+  await caption(11, 'Caption and hashtags are saved with the pin.')
   const deadline = Date.now() + 45000
   let downloaded = null
   while (Date.now() < deadline) {
@@ -475,7 +653,7 @@ try {
   await hideCaption()
   await clickText('[role="dialog"] button', 'Cancel', { exact: true, after: 500 })
 
-  // 7 · Finale
+  // 8 · Finale
   const b64 = fs.readFileSync(downloaded).toString('base64')
   await showFinale(b64)
   await sleep(4800)
@@ -510,7 +688,7 @@ if (frames.length < 10) {
 }
 
 const lastT = frames[frames.length - 1].t
-const total = lastT / 1000 + 1.2
+const totalSeconds = lastT / 1000 + 1.2
 const listPath = path.join(WORK, 'frames.txt')
 let list = ''
 for (let i = 0; i < frames.length; i++) {
@@ -521,18 +699,43 @@ for (let i = 0; i < frames.length; i++) {
 list += `file '${frames[frames.length - 1].file.replace(/\\/g, '/')}'\n`
 fs.writeFileSync(listPath, list)
 
-const t0 = marks.bgStart
-const t1 = marks.bgEnd
-// Compress the (potentially long) AI wait down to about four seconds.
-const speed = t0 && t1 && t1 > t0 ? Math.min(24, Math.max(6, (t1 - t0) / 4)) : SPEED
-const filter =
-  t0 && t1 && t1 > t0
-    ? `[0:v]fps=30,split=3[a][b][c];` +
-      `[a]trim=0:${t0.toFixed(3)},setpts=PTS-STARTPTS[v0];` +
-      `[b]trim=${t0.toFixed(3)}:${t1.toFixed(3)},setpts=(PTS-STARTPTS)/${speed.toFixed(2)}[v1];` +
-      `[c]trim=${t1.toFixed(3)},setpts=PTS-STARTPTS[v2];` +
-      `[v0][v1][v2]concat=n=3:v=1:a=0,format=yuv420p[v]`
-    : `[0:v]fps=30,format=yuv420p[v]`
+// Compress each long AI wait down to roughly three seconds.
+const ranges = []
+const addRange = (start, end) => {
+  if (typeof start === 'number' && typeof end === 'number' && end - start > 0.8) {
+    const duration = end - start
+    ranges.push({ start, end, speed: Math.min(24, Math.max(1, duration / 3.2)) })
+  }
+}
+addRange(marks.bgStart, marks.bgEnd)
+addRange(marks.productStart, marks.productEnd)
+ranges.sort((a, b) => a.start - b.start)
+
+const parts = []
+let cursor = 0
+for (const range of ranges) {
+  const start = Math.max(cursor, Math.min(range.start, totalSeconds))
+  if (start - cursor > 0.05) parts.push({ from: cursor, to: start, speed: 1 })
+  const end = Math.max(start + 0.05, Math.min(range.end, totalSeconds))
+  parts.push({ from: start, to: end, speed: range.speed })
+  cursor = end
+}
+if (totalSeconds - cursor > 0.05) parts.push({ from: cursor, to: totalSeconds, speed: 1 })
+
+let filter
+if (parts.length > 1) {
+  const split = parts.map((_, index) => `[p${index}]`).join('')
+  const trims = parts
+    .map((part, index) => {
+      const pts = part.speed === 1 ? 'PTS-STARTPTS' : `(PTS-STARTPTS)/${part.speed.toFixed(2)}`
+      return `[p${index}]trim=${part.from.toFixed(3)}:${part.to.toFixed(3)},setpts=${pts}[v${index}]`
+    })
+    .join(';')
+  const concatIn = parts.map((_, index) => `[v${index}]`).join('')
+  filter = `[0:v]fps=30,split=${parts.length}${split};${trims};${concatIn}concat=n=${parts.length}:v=1:a=0,format=yuv420p[v]`
+} else {
+  filter = `[0:v]fps=30,format=yuv420p[v]`
+}
 
 const outFile = path.join(DOCS, 'pinforge-walkthrough.mp4')
 const ff = spawnSync(
@@ -569,16 +772,25 @@ if (ff.status !== 0) {
   process.exit(1)
 }
 
-spawnSync(
-  ffmpegPath,
-  ['-y', '-ss', '5', '-i', outFile, '-frames:v', '1', '-update', '1', path.join(DOCS, 'walkthrough-poster.png')],
-  { stdio: 'inherit' },
-)
+if (!posterCaptured) {
+  spawnSync(
+    ffmpegPath,
+    ['-y', '-ss', '5', '-i', outFile, '-frames:v', '1', '-update', '1', path.join(DOCS, 'walkthrough-poster.png')],
+    { stdio: 'inherit' },
+  )
+}
 
 const size = fs.statSync(outFile).size
-const speedNote = t0 && t1 ? ` (AI wait compressed ${speed.toFixed(1)}× from ${(t1 - t0).toFixed(1)}s)` : ''
+const speedNote = ranges.length
+  ? ` (AI waits compressed: ${ranges
+      .map(
+        (range) =>
+          `${(range.end - range.start).toFixed(1)}s→${((range.end - range.start) / range.speed).toFixed(1)}s`,
+      )
+      .join(', ')})`
+  : ''
 console.log(
-  `\nRecorded ${frames.length} frames · ${total.toFixed(1)}s raw${speedNote}\n` +
+  `\nRecorded ${frames.length} frames · ${totalSeconds.toFixed(1)}s raw${speedNote}\n` +
     `Video: ${outFile} (${(size / 1024 / 1024).toFixed(1)} MB)`,
 )
 try {

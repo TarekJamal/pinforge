@@ -3,7 +3,7 @@
 PinForge is a free, browser-based Pinterest pin maker. No Canva, no sign-up, and no API key:
 the copy generator works offline and AI backgrounds run on the free Pollinations service.
 
-- **Walkthrough video:** [`docs/pinforge-walkthrough.mp4`](docs/pinforge-walkthrough.mp4) (57s, silent, captioned)
+- **Walkthrough video:** [`docs/pinforge-walkthrough.mp4`](docs/pinforge-walkthrough.mp4) (1m 34s, silent, captioned) — editor + Product Pin Studio
 - **Local app:** `npm install` then `npm run dev`
 - **Production build:** `npm run build` → `dist/`
 
@@ -16,19 +16,16 @@ needs no server, database, or environment secrets.
 
 ### Before you start: push the project to GitHub
 
-The folder is not a git repository yet. Run this once:
+This folder is already a git repository with an initial commit. Create an empty `pinforge` repo on
+GitHub, then point this project at it and push:
 
 ```bash
-git init
-git add .
-git commit -m "PinForge — free AI Pinterest pin maker"
 git branch -M main
 git remote add origin https://github.com/YOUR-USERNAME/pinforge.git
 git push -u origin main
 ```
 
 `node_modules/`, `dist/`, and local temp files are already ignored by `.gitignore`.
-Create the empty `pinforge` repo on GitHub first, then paste its URL in the `remote add` line.
 
 ### Option A — Blueprint (recommended, uses the included `render.yaml`)
 
@@ -90,7 +87,7 @@ Render redeploys automatically on every push to `main`.
 | Build fails on Node version | Set `NODE_VERSION=22` in the service's environment variables. |
 | Blank page after deploy | Publish directory must be `dist`, not the repo root. |
 | 404 on a deep link | Add the `/*` → `/index.html` rewrite. |
-| AI backgrounds fail | Pollinations is a free public service and can rate-limit; wait a minute and retry. Everything else still works. |
+| AI backgrounds fail | Pollinations is a free public service and can rate-limit (402/403/429). Wait a minute and retry; Product Pin Studio still completes with gradient backgrounds. |
 
 ---
 
@@ -104,6 +101,9 @@ Render redeploys automatically on every push to `main`.
 4. (Optional) Open the **AI** tab and generate a background from a scene description.
 5. Click **Export pin** → 2× → **Download pin**.
 6. Copy the caption/hashtags from the same dialog and upload the PNG to Pinterest.
+
+For product batches: click **Product pin** → upload 1–5 photos → pick a scene/look/layouts →
+**Create N pins** → edit copy → **Download all (.zip)**.
 
 ### Step by step
 
@@ -187,7 +187,66 @@ The current design is saved to `localStorage` ~0.5 s after every change. The hea
 
 ---
 
-## 3. Feature list
+## 3. Product Pin Studio
+
+The **Product pin** button in the header opens a batch workflow for real product photos. It
+produces four pins with SEO copy in one pass, without Canva or a paid image model.
+
+### Upload and cut out
+
+1. Click **Upload product photos** and choose **1–5** images (JPG, PNG, or WEBP).
+2. Each photo is cut out automatically in the browser. Plain white or flat backgrounds work best.
+   - **Original / Cut out** switches a single photo between its cutout and the framed original.
+   - **Re-cut** re-runs the cutout after you change **Cutout threshold**.
+   - A higher threshold removes more background but can eat light edges; 30 is a good default.
+3. Optionally add a **model photo** for the *Model + product* layout. Use **Cut out** for a
+   lifestyle cutout, or leave **Original** for a framed photo card.
+
+### Choose the batch
+
+- **Aspect ratio** — 2:3 (1000 × 1500), 1:1, 3:4, 4:5, or 9:16.
+- **Style look** — Clean studio, Warm editorial, Soft pastel, Bold graphic, Dark luxe.
+- **Layouts** — pick up to **4 of 8**: Product hero, Side by side, 3-up collage, Model + product,
+  Before / after, Review / quote, Bundle grid, Promo badge.
+- **Target keywords** — optional; used in titles, descriptions, and hashtags.
+- **Brand kit** — optional name, website, logo, display/body fonts, and accent colour. It is added
+  to the footer of every composed pin.
+- **Scene** — pick one of 14 backdrops (studio, kitchen, cafe, park, beach, bedroom, garden, school,
+  gym, office, autumn, holiday, pastel, bold).
+- **Scene count**
+  - **1 scene × 4 layouts** (default) — one AI background, four different layouts and crops. Fast
+    and quota-friendly.
+  - **4 scenes · slow** — one AI scene per layout, generated in a queue. Takes about 3–4 minutes
+    because the free tier allows roughly one image every 45 seconds.
+
+### Create, edit, and export
+
+Click **Create N pins**. The results grid shows every pin with editable **title**, **description**,
+and **hashtags**, and per-card actions:
+
+- **Regenerate** — new copy and a new AI scene for that card. If the scene service is busy, the
+  existing gradient/scene is kept.
+- **Use this pin** — loads the pin into the main editor as a fully editable design.
+- **PNG** — downloads that pin at 2× (for 1000 × 1500 that is 2000 × 3000 px).
+- **Caption / #Tags** — copies the description + hashtags, or just the hashtags.
+
+**Download all (.zip)** exports every card as a 2× PNG plus a `captions.csv` (file, title,
+description, hashtags) for scheduling or bulk upload.
+
+If Pollinations is rate-limited (HTTP 402/403/429), the batch still completes using the look's
+studio gradient. A banner explains the fallback, and **Regenerate** retries the AI scene per card.
+The app no longer waits 45 seconds in the default one-scene mode — it falls back immediately.
+
+### What is saved
+
+- Product photos, model photo, options, and brand kit persist in **IndexedDB** (`pinforge-studio`)
+  on this device, so a reload keeps your setup.
+- Composed variants are session-only; **New batch** clears the results but keeps the photos.
+- **Clear photos** removes uploaded product/model images and their cutouts.
+
+---
+
+## 4. Feature list
 
 **Copy & AI**
 - Three AI copy angles per topic: kicker, headline, subtitle, CTA, description, hashtags
@@ -202,6 +261,19 @@ The current design is saved to `localStorage` ~0.5 s after every change. The hea
 - Prompt suggestions and style presets
 - Automatic cropping of the free-tier wordmark
 - Light/dark tint overlay for legible text
+
+**Product Pin Studio**
+- Upload 1–5 product photos plus an optional model photo
+- Browser-side background cutout with tolerance, re-cut, and original/cutout toggle
+- 14 scenes, 5 looks, 5 ratios, 1–4 layouts per batch
+- 8 product layouts: hero, side by side, 3-up collage, model + product, before/after,
+  review/quote, bundle grid, promo badge
+- One-scene batch (fast) or four-scene queue (~3–4 min)
+- Per-variant SEO copy: title, description, hashtags
+- Regenerate, Use this pin, PNG at 2×, caption/hashtag copy
+- Brand kit: name, website, logo, fonts, accent colour
+- Batch ZIP export with `captions.csv`
+- Graceful gradient fallback when Pollinations is rate-limited
 
 **Design**
 - 10 designer templates + blank canvas, all fully editable
@@ -222,29 +294,34 @@ The current design is saved to `localStorage` ~0.5 s after every change. The hea
 - Watermark-free, fonts embedded in the render
 - Caption and hashtag export/copy
 - Filename derived from the design name
+- Product batch ZIP with 2× PNGs + `captions.csv`
 
 **App**
 - No sign-up, no server, no tracking
-- Autosave to `localStorage`
+- Autosave to `localStorage`; product studio state in IndexedDB
 - Responsive desktop + mobile layout
-- 400 kB JS bundle (~121 kB gzipped), self-hosted fonts, works offline after first load
+- ~461 kB JS bundle (~139 kB gzipped), lazy-loaded jsZip (~98 kB / 30 kB gzipped),
+  self-hosted fonts, works offline after first load
 
 ---
 
-## 4. Privacy & limits
+## 5. Privacy & limits
 
 - Designs, uploads, and settings stay in this browser (`localStorage`).
+- Product photos, model photos, options, and brand kit stay in IndexedDB (`pinforge-studio`).
 - AI copy only leaves the browser if you add your own provider key.
 - AI background prompts are sent to Pollinations (`image.pollinations.ai`) — no account needed.
 - Free AI images can take 10–30 s. The free tier allows roughly **one image every 45 seconds**; if
-  you hit the limit, PinForge tells you how long to wait before retrying.
-- Because the app is static, nothing is stored on the server. Clearing site data clears designs.
+  you hit the limit, PinForge falls back to studio gradients in the default product mode and tells
+  you how to retry. Four-scene mode waits and shows progress.
+- Because the app is static, nothing is stored on the server. Clearing site data clears designs and
+  product studio state.
 - For a public multi-user launch, proxy any paid AI keys through your own backend rather than
   shipping them to the browser.
 
 ---
 
-## 5. Development
+## 6. Development
 
 ```bash
 npm install
@@ -261,5 +338,13 @@ npm i --no-save --no-package-lock puppeteer-core ffmpeg-static
 node scripts/make-walkthrough.mjs
 ```
 
-The script drives a real Chrome window, records the session, speeds up the AI generation wait,
-and writes `docs/pinforge-walkthrough.mp4`.
+The script drives a real Chrome window, records the session, and writes
+`docs/pinforge-walkthrough.mp4` plus a crisp `docs/walkthrough-poster.png`. It compresses each AI
+wait, and if Pollinations is rate-limited it falls back to a built-in backdrop so the recording
+always completes.
+
+The default URL is `http://127.0.0.1:5180/`. If Vite is bound to `localhost` only, override it:
+
+```bash
+APP_URL=http://localhost:5180/ node scripts/make-walkthrough.mjs   # PowerShell: $env:APP_URL=...
+```
