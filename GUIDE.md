@@ -165,9 +165,23 @@ The dialog also holds the Pinterest caption and hashtags; **Copy** puts both on 
 **Save caption** stores them with the design. The downloaded file has no watermark and uses the
 self-hosted fonts, so it matches the canvas exactly.
 
-**8. Autosave**
-The current design is saved to `localStorage` ~0.5 s after every change. The header shows
-**Saved** / **Saving**. Designs are per-browser, not per-account.
+**8. Autosave, My pins, and custom templates**
+The current design is autosaved to `localStorage` ~0.5 s after every change. The header shows
+**Saved** / **Saving**. This is a single working slot, not a history.
+
+To keep more than one design:
+- Click **My pins** (folder icon in the top bar) → **Save current pin**.
+- Each card can be **opened**, **duplicated**, or **deleted** (delete asks for confirmation).
+- Saving again while the same pin is open updates that entry instead of creating a duplicate.
+- Saved pins live in this browser's IndexedDB. Clearing site data removes them, so download the
+  PNG from **Export pin** when you need a permanent copy.
+
+To reuse a layout:
+- In the **Templates** tab, click **Save current design as template**.
+- The snapshot appears under **My templates** at the top of the panel; click it to apply the same
+  size, background, and layers to a fresh design. Use the trash icon to delete it.
+- The template name comes from the design name field in the top bar, so rename the design first if
+  you want a specific label.
 
 ### Keyboard shortcuts
 
@@ -244,9 +258,31 @@ The app no longer waits 45 seconds in the default one-scene mode — it falls ba
 - Composed variants are session-only; **New batch** clears the results but keeps the photos.
 - **Clear photos** removes uploaded product/model images and their cutouts.
 
+### Where your work lives
+
+| Item | Storage | Survives reload? |
+| --- | --- | --- |
+| Latest design (working slot) | `localStorage` → `pinforge.doc.v1` | Yes |
+| My pins library | IndexedDB → `pinforge-studio` / `pins` | Yes |
+| My templates | IndexedDB → `pinforge-studio` / `templates` | Yes |
+| Product Studio setup | IndexedDB → `pinforge-studio` / `studio` | Yes |
+| Product batch variants | Session memory | No — download the ZIP before reloading |
+| Exported PNG/JPG | Your Downloads folder | Yes |
+
+Everything above is local to the browser and site address. Clearing site data, using private
+browsing, or opening the app from a different port/domain starts with empty local storage. The
+downloaded files are the permanent copy.
+
 ---
 
 ## 4. Feature list
+
+**Library & templates**
+- Save any design to **My pins** in the browser
+- Open, duplicate, update, or delete saved pins
+- Save the current design as a reusable custom template
+- **My templates** section in the Templates tab with one-click apply and delete
+- All library data stays in IndexedDB on this device
 
 **Copy & AI**
 - Three AI copy angles per topic: kicker, headline, subtitle, CTA, description, hashtags

@@ -1,4 +1,4 @@
-import { Check, CloudOff, Loader2, Package, Pin, Redo2, Settings2, Sparkles, Undo2 } from 'lucide-react'
+import { Check, CloudOff, FolderOpen, Loader2, Package, Pin, Redo2, Settings2, Sparkles, Undo2 } from 'lucide-react'
 import { useEditor } from '../store/editor'
 import { useSettings } from '../store/settings'
 import { cn } from '../lib/utils'
@@ -79,6 +79,21 @@ export function Header() {
           <Redo2 size={16} />
         </button>
         <span className="mx-1 hidden h-5 w-px bg-line sm:block" />
+        <button
+          className="btn btn-soft hidden lg:inline-flex"
+          onClick={() => openDialog('library')}
+          title="My pins"
+        >
+          <FolderOpen size={14} className="text-ink-soft" />
+          My pins
+        </button>
+        <button
+          className="icon-btn lg:hidden"
+          onClick={() => openDialog('library')}
+          title="My pins"
+        >
+          <FolderOpen size={16} />
+        </button>
         <button
           className="btn btn-soft hidden md:inline-flex"
           onClick={() => openDialog('product')}

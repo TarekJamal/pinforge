@@ -6,10 +6,12 @@ import { CanvasArea } from './components/CanvasArea'
 import { Inspector } from './components/Inspector'
 import { AiCopyDialog } from './components/AiCopyDialog'
 import { ExportDialog } from './components/ExportDialog'
+import { LibraryDialog } from './components/LibraryDialog'
 import { ProductStudio } from './components/ProductStudio'
 import { SettingsDialog } from './components/SettingsDialog'
 import { Toasts } from './components/Toasts'
 import { useEditor } from './store/editor'
+import { useLibrary } from './store/library'
 import { useSettings } from './store/settings'
 import { saveDoc } from './lib/storage'
 import { isTypingTarget } from './lib/utils'
@@ -27,6 +29,10 @@ export default function App() {
   const panel = useEditor((s) => s.panel)
   const setMobilePanel = useEditor((s) => s.setMobilePanel)
   const setMobileInspector = useEditor((s) => s.setMobileInspector)
+
+  useEffect(() => {
+    void useLibrary.getState().hydrate()
+  }, [])
 
   useEffect(() => {
     let timer: number | undefined
@@ -199,6 +205,7 @@ export default function App() {
 
       <AiCopyDialog />
       <ExportDialog />
+      <LibraryDialog />
       <ProductStudio />
       <SettingsDialog />
       <Toasts />

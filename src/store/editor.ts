@@ -5,7 +5,7 @@ import { applyCopy, defaultDoc, docFromTemplate } from '../lib/doc'
 import { loadDoc } from '../lib/storage'
 
 export type PanelTab = 'templates' | 'text' | 'elements' | 'background' | 'ai'
-export type DialogName = 'settings' | 'export' | 'product' | null
+export type DialogName = 'settings' | 'export' | 'product' | 'library' | null
 export type SaveState = 'saved' | 'saving' | 'error'
 
 interface EditorState {

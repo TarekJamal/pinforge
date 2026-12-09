@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   ClipboardCopy,
   Download,
+  FolderPlus,
   Loader2,
   PencilLine,
   RefreshCw,
@@ -13,6 +14,7 @@ import { exportPin } from '../../lib/export'
 import { copyText, downloadDataUrl, slugify } from '../../lib/utils'
 import type { ProductVariant } from '../../store/product'
 import { useProduct } from '../../store/product'
+import { useLibrary } from '../../store/library'
 import { useToast } from '../../store/toast'
 import { PinPreview } from '../PinPreview'
 
@@ -36,13 +38,26 @@ export function StudioResults({
   const useVariant = useProduct((s) => s.useVariant)
   const regenerate = useProduct((s) => s.regenerate)
   const removeVariant = useProduct((s) => s.removeVariant)
+  const savePins = useLibrary((s) => s.savePins)
   const push = useToast((s) => s.push)
   const [downloading, setDownloading] = useState<string | null>(null)
+  const [savingAll, setSavingAll] = useState(false)
   const [copied, setCopied] = useState<string | null>(null)
 
   const flash = (id: string) => {
     setCopied(id)
     window.setTimeout(() => setCopied(null), 1500)
+  }
+
+  const saveAll = () => {
+    if (!variants.length || savingAll) return
+    setSavingAll(true)
+    try {
+      savePins(variants.map((variant) => variant.doc))
+      push(`${variants.length} pins saved to My pins`, 'success')
+    } finally {
+      setSavingAll(false)
+    }
   }
 
   const download = async (variant: ProductVariant) => {
@@ -93,12 +108,21 @@ export function StudioResults({
             {variants.length} product {variants.length === 1 ? 'pin' : 'pins'} ready
           </h3>
           <p className="text-[11px] text-muted">
-            Edit the SEO copy per pin, then add your favourite to the editor.
+            Edit the SEO copy per pin, save the batch to My pins, or add your favourite to the editor.
           </p>
         </div>
         <div className="ml-auto flex flex-wrap gap-1.5">
           <button type="button" className="btn btn-soft btn-sm" onClick={onBack}>
             <PencilLine size={12} /> Edit photos
+          </button>
+          <button
+            type="button"
+            className="btn btn-soft btn-sm"
+            onClick={saveAll}
+            disabled={savingAll || !variants.length}
+          >
+            {savingAll ? <Loader2 size={12} className="spin" /> : <FolderPlus size={12} />}
+            Save to My pins
           </button>
           <button
             type="button"

@@ -33,17 +33,19 @@ Full steps and troubleshooting are in [GUIDE.md](GUIDE.md#1-publish-free-on-rend
 
 ## What it does
 
-- **10 editable pin templates + a blank canvas** — every layer is real, editable DOM.
+- **10 editable pin templates + a blank canvas** — every layer is real, editable DOM, and you can save any design as your own reusable template.
+- **My pins library** — save designs in the browser and return to them later. Open, duplicate, update, or delete saved pins at any time.
 - **Product Pin Studio** — upload 1–5 product photos (plus an optional model), get automatic cutouts, choose a scene, look, ratio and keywords, then compose four ready-to-post pins across eight product layouts. Edit the SEO copy per pin, regenerate a card, send it to the editor, or download the whole batch as a ZIP with `captions.csv`.
 - **AI copy studio** — generates a kicker, headline, subtitle, CTA, SEO description, and hashtags in three angles. Works offline with the built-in generator, or connect an OpenAI-compatible provider (OpenAI, OpenRouter, Groq, Ollama, custom) for higher-quality copy. Keys stay in `localStorage`.
 - **AI backgrounds** — describe a scene and Pollinations paints a pin-ready backdrop. The free-tier wordmark is trimmed automatically.
 - **Full editor** — drag, resize, rotate, snap to guides, inline text editing, fonts, colors, letter spacing, shapes, stickers, image upload, tint, grid, and safe margins.
 - **Export** — PNG or JPG at 1× or 2× (2000 × 3000), plus copy/paste-ready caption and hashtags. Product batches also export as PNGs + CSV in one ZIP.
-- **Autosave** — your latest design is kept in `localStorage`; product photos, model, options and brand kit are kept in IndexedDB on this device.
+- **Autosave + local library** — your latest design is autosaved in `localStorage`; saved pins, custom templates, product photos, model, options and brand kit live in IndexedDB on this device.
 
 ## Privacy
 
 - Designs and uploaded images never leave the browser unless you export them.
+- Saved pins and custom templates stay in this browser's IndexedDB until you delete them.
 - AI copy only calls a remote provider if you add your own API key.
 - AI backgrounds send the scene prompt to Pollinations (free, keyless).
 - Product photos and brand assets stay in this browser (IndexedDB); composed variants are session-only.
