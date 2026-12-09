@@ -34,7 +34,7 @@ Full steps and troubleshooting are in [GUIDE.md](GUIDE.md#1-publish-free-on-rend
 ## What it does
 
 - **10 editable pin templates + a blank canvas** — every layer is real, editable DOM, and you can save any design as your own reusable template.
-- **My pins library** — save designs in the browser and return to them later. Open, duplicate, update, or delete saved pins at any time.
+- **My pins library** — save designs in the browser and return to them later. Open, duplicate, update, or delete saved pins at any time, and export/import the whole library as a JSON backup to move it between browsers or devices.
 - **Product Pin Studio** — upload 1–5 product photos (plus an optional model), get automatic cutouts, choose a scene, look, ratio and keywords, then compose four ready-to-post pins across eight product layouts. Edit the SEO copy per pin, regenerate a card, send it to the editor, or download the whole batch as a ZIP with `captions.csv`.
 - **AI copy studio** — generates a kicker, headline, subtitle, CTA, SEO description, and hashtags in three angles. Works offline with the built-in generator, or connect an OpenAI-compatible provider (OpenAI, OpenRouter, Groq, Ollama, custom) for higher-quality copy. Keys stay in `localStorage`.
 - **AI backgrounds** — describe a scene and Pollinations paints a pin-ready backdrop. The free-tier wordmark is trimmed automatically.
