@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Copy, FolderOpen, Loader2, Save, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { Copy, Download, FolderOpen, Loader2, Save, Trash2, Upload } from 'lucide-react'
 import { useEditor } from '../store/editor'
 import { useLibrary, type SavedPin } from '../store/library'
 import { useToast } from '../store/toast'
+import { downloadBlob } from '../lib/utils'
 import { Modal } from './Modal'
 import { PinPreview } from './PinPreview'
 
@@ -16,14 +17,19 @@ export function LibraryDialog() {
   const openDialog = useEditor((s) => s.openDialog)
   const doc = useEditor((s) => s.doc)
   const pins = useLibrary((s) => s.pins)
+  const templates = useLibrary((s) => s.templates)
   const hydrated = useLibrary((s) => s.hydrated)
   const hydrate = useLibrary((s) => s.hydrate)
   const savePin = useLibrary((s) => s.savePin)
   const deletePin = useLibrary((s) => s.deletePin)
   const duplicatePin = useLibrary((s) => s.duplicatePin)
+  const exportBackup = useLibrary((s) => s.exportBackup)
+  const importBackup = useLibrary((s) => s.importBackup)
   const push = useToast((s) => s.push)
   const [saving, setSaving] = useState(false)
+  const [importing, setImporting] = useState(false)
   const [confirmId, setConfirmId] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (open) void hydrate()
@@ -67,6 +73,48 @@ export function LibraryDialog() {
     push(`Deleted “${pin.name}”`, 'success')
   }
 
+  const exportLibrary = () => {
+    if (!pins.length && !templates.length) {
+      push('Nothing to export yet — save a pin or template first.', 'error')
+      return
+    }
+    const stamp = new Date().toISOString().slice(0, 10)
+    downloadBlob(
+      new Blob([exportBackup()], { type: 'application/json' }),
+      `pinforge-library-${stamp}.json`,
+    )
+    push(
+      `Exported ${pins.length} ${pins.length === 1 ? 'pin' : 'pins'} + ${templates.length} ${
+        templates.length === 1 ? 'template' : 'templates'
+      }`,
+      'success',
+    )
+  }
+
+  const importLibrary = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setImporting(true)
+    try {
+      const result = importBackup(await file.text())
+      if ('error' in result) {
+        push(result.error, 'error')
+        return
+      }
+      push(
+        `Imported ${result.pins} ${result.pins === 1 ? 'pin' : 'pins'} and ${result.templates} ${
+          result.templates === 1 ? 'template' : 'templates'
+        }`,
+        'success',
+      )
+    } catch {
+      push('Could not read that JSON file.', 'error')
+    } finally {
+      setImporting(false)
+    }
+  }
+
   return (
     <Modal
       open={open}
@@ -95,13 +143,44 @@ export function LibraryDialog() {
       }
     >
       <div className="px-5 py-5">
-        <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-line bg-paper/60 p-3">
-          <Save size={14} className="mt-0.5 flex-none text-rose" />
-          <p className="text-[11.5px] leading-relaxed text-muted">
-            <span className="font-semibold text-ink">Save the design you are working on</span> with
-            the button below. Clearing your browser site data removes this library — download the
-            PNG from <span className="font-semibold text-ink">Export pin</span> for a permanent copy.
-          </p>
+        <div className="mb-4 rounded-xl border border-line bg-paper/60 p-3">
+          <div className="flex items-start gap-2.5">
+            <Save size={14} className="mt-0.5 flex-none text-rose" />
+            <p className="text-[11.5px] leading-relaxed text-muted">
+              <span className="font-semibold text-ink">
+                Saved in this browser's IndexedDB — they survive refresh and restarts.
+              </span>{' '}
+              Use export/import to move pins and templates to another browser or device. Clearing
+              site data still removes them; a downloaded PNG is the permanent copy.
+            </p>
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 pl-[26px]">
+            <button
+              className="btn btn-soft btn-sm"
+              onClick={exportLibrary}
+              disabled={!pins.length && !templates.length}
+              title="Download all pins and templates as one JSON file"
+            >
+              <Download size={12} /> Export library
+            </button>
+            <button
+              className="btn btn-soft btn-sm"
+              onClick={() => fileRef.current?.click()}
+              disabled={importing}
+              title="Merge pins and templates from a PinForge JSON backup"
+            >
+              {importing ? <Loader2 size={12} className="spin" /> : <Upload size={12} />}
+              {importing ? 'Importing…' : 'Import library'}
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(event) => void importLibrary(event)}
+            />
+            <span className="text-[10px] text-muted">JSON · merges with what is already here</span>
+          </div>
         </div>
 
         {!hydrated ? (
