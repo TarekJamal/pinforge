@@ -23,6 +23,19 @@ export interface SavedTemplate {
   savedAt: number
 }
 
+interface LibraryBackup {
+  app: 'pinforge'
+  version: 1
+  exportedAt: string
+  pins: SavedPin[]
+  templates: SavedTemplate[]
+}
+
+export interface LibraryImportResult {
+  pins: number
+  templates: number
+}
+
 interface LibraryState {
   pins: SavedPin[]
   templates: SavedTemplate[]
@@ -34,6 +47,12 @@ interface LibraryState {
   duplicatePin: (id: string) => SavedPin | null
   saveTemplate: (doc: Doc) => void
   deleteTemplate: (id: string) => void
+  exportBackup: () => string
+  importBackup: (raw: string) => LibraryImportResult | { error: string }
+}
+
+function validBackground(value: unknown): boolean {
+  return Boolean(value) && typeof (value as Background).kind === 'string'
 }
 
 function cleanPins(value: unknown): SavedPin[] {
@@ -47,7 +66,8 @@ function cleanPins(value: unknown): SavedPin[] {
       Boolean(pin.doc) &&
       Array.isArray((pin.doc as Doc).elements) &&
       typeof (pin.doc as Doc).width === 'number' &&
-      typeof (pin.doc as Doc).height === 'number',
+      typeof (pin.doc as Doc).height === 'number' &&
+      validBackground((pin.doc as Doc).background),
   )
 }
 
@@ -61,7 +81,7 @@ function cleanTemplates(value: unknown): SavedTemplate[] {
       typeof tpl.width === 'number' &&
       typeof tpl.height === 'number' &&
       typeof tpl.savedAt === 'number' &&
-      Boolean(tpl.background) &&
+      validBackground(tpl.background) &&
       Array.isArray(tpl.elements),
   )
 }
@@ -159,5 +179,54 @@ export const useLibrary = create<LibraryState>((set, get) => ({
       void idbSet(TEMPLATES_KEY, templates)
       return { templates }
     })
+  },
+
+  exportBackup: () => {
+    const { pins, templates } = get()
+    const backup: LibraryBackup = {
+      app: 'pinforge',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      pins,
+      templates,
+    }
+    return JSON.stringify(backup)
+  },
+
+  importBackup: (raw) => {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(raw)
+    } catch {
+      return { error: 'That file is not valid JSON.' }
+    }
+    if (!parsed || typeof parsed !== 'object') {
+      return { error: 'That file does not look like a PinForge library backup.' }
+    }
+    const data = parsed as { app?: unknown; pins?: unknown; templates?: unknown }
+    if (data.app !== 'pinforge') {
+      return { error: 'That is not a PinForge library backup.' }
+    }
+    const importedPins = cleanPins(data.pins)
+    const importedTemplates = cleanTemplates(data.templates)
+    if (!importedPins.length && !importedTemplates.length) {
+      return { error: 'No valid pins or templates were found in that file.' }
+    }
+
+    set((state) => {
+      const pinMap = new Map(state.pins.map((pin) => [pin.id, pin]))
+      for (const pin of importedPins) pinMap.set(pin.id, pin)
+      const pins = [...pinMap.values()].sort((a, b) => b.savedAt - a.savedAt)
+
+      const templateMap = new Map(state.templates.map((tpl) => [tpl.id, tpl]))
+      for (const tpl of importedTemplates) templateMap.set(tpl.id, tpl)
+      const templates = [...templateMap.values()].sort((a, b) => b.savedAt - a.savedAt)
+
+      void idbSet(PINS_KEY, pins)
+      void idbSet(TEMPLATES_KEY, templates)
+      return { pins, templates }
+    })
+
+    return { pins: importedPins.length, templates: importedTemplates.length }
   },
 }))
