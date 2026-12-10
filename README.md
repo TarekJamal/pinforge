@@ -40,6 +40,7 @@ Full steps and troubleshooting are in [GUIDE.md](GUIDE.md#1-publish-free-on-rend
 - **AI backgrounds** — describe a scene and Pollinations paints a pin-ready backdrop. The free-tier wordmark is trimmed automatically.
 - **Full editor** — drag, resize, rotate, snap to guides, inline text editing, fonts, colors, letter spacing, shapes, stickers, image upload, tint, grid, and safe margins.
 - **Export** — PNG or JPG at 1× or 2× (2000 × 3000), plus copy/paste-ready caption and hashtags. Product batches also export as PNGs + CSV in one ZIP.
+- **Pin It helper** — one click saves the caption, copies it, downloads the PNG at 2× and opens Pinterest's pin builder with the description prefilled. Available from the header, the export dialog and every product pin.
 - **Autosave + local library** — your latest design is autosaved in `localStorage`; saved pins, custom templates, product photos, model, options and brand kit live in IndexedDB on this device.
 
 ## Privacy

@@ -5,12 +5,14 @@ import {
   FolderPlus,
   Loader2,
   PencilLine,
+  Pin,
   RefreshCw,
   Sparkles,
   Trash2,
 } from 'lucide-react'
 import { PRODUCT_TEMPLATES } from '../../data/product'
 import { exportPin } from '../../lib/export'
+import { pinItToPinterest } from '../../lib/pinit'
 import { copyText, downloadDataUrl, slugify } from '../../lib/utils'
 import type { ProductVariant } from '../../store/product'
 import { useProduct } from '../../store/product'
@@ -41,6 +43,7 @@ export function StudioResults({
   const savePins = useLibrary((s) => s.savePins)
   const push = useToast((s) => s.push)
   const [downloading, setDownloading] = useState<string | null>(null)
+  const [pinning, setPinning] = useState<string | null>(null)
   const [savingAll, setSavingAll] = useState(false)
   const [copied, setCopied] = useState<string | null>(null)
 
@@ -83,6 +86,28 @@ export function StudioResults({
       push(error instanceof Error ? error.message : 'The export failed.', 'error')
     } finally {
       setDownloading(null)
+    }
+  }
+
+  const pinIt = async (variant: ProductVariant) => {
+    const node = document.getElementById(`variant-export-${variant.id}`)
+    if (!node) {
+      push('That preview is not ready yet. Try again in a moment.', 'error')
+      return
+    }
+    setPinning(variant.id)
+    try {
+      const result = await pinItToPinterest(node, variant.doc, variant.copy)
+      push(
+        result.blocked
+          ? `Pin downloaded${result.copied ? ' + caption copied' : ''} — allow pop-ups to open Pinterest`
+          : `Pin downloaded${result.copied ? ' + caption copied' : ''} — drop it into the Pinterest tab`,
+        'success',
+      )
+    } catch (error) {
+      push(error instanceof Error ? error.message : 'The export failed.', 'error')
+    } finally {
+      setPinning(null)
     }
   }
 
@@ -158,6 +183,7 @@ export function StudioResults({
       <div className="grid gap-3 xl:grid-cols-2">
         {variants.map((variant, index) => {
           const busyDownload = downloading === variant.id
+          const busyPin = pinning === variant.id
           const busyRegenerate = regenerating === variant.id
           return (
             <article
@@ -257,6 +283,16 @@ export function StudioResults({
                   </button>
                   <button
                     type="button"
+                    className="btn btn-soft btn-sm"
+                    onClick={() => void pinIt(variant)}
+                    disabled={busyPin}
+                    title="Download the PNG, copy the caption and open Pinterest"
+                  >
+                    {busyPin ? <Loader2 size={11} className="spin" /> : <Pin size={11} />}
+                    Pin it
+                  </button>
+                  <button
+                    type="button"
                     className="btn btn-ghost btn-sm"
                     onClick={() => void regenerate(variant.id)}
                     disabled={busyRegenerate || Boolean(regenerating)}
@@ -301,7 +337,9 @@ export function StudioResults({
 
       <p className="mt-4 text-[10px] leading-relaxed text-muted">
         “Use this pin” opens a fully editable copy. Downloads are PNG at 2× (for a 1000 × 1500 pin
-        that is 2000 × 3000 px). Captions CSV is included in the ZIP.
+        that is 2000 × 3000 px). <span className="font-semibold text-ink">Pin it</span> downloads the
+        PNG, copies the caption and opens Pinterest&apos;s pin builder with the description filled.
+        Captions CSV is included in the ZIP.
       </p>
     </div>
   )

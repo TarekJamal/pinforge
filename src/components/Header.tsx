@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { Check, CloudOff, FolderOpen, Loader2, Package, Pin, Redo2, Settings2, Sparkles, Undo2 } from 'lucide-react'
+import { pinItToPinterest } from '../lib/pinit'
 import { useEditor } from '../store/editor'
 import { useSettings } from '../store/settings'
+import { useToast } from '../store/toast'
 import { cn } from '../lib/utils'
 
 export function Header() {
@@ -15,6 +18,32 @@ export function Header() {
   const openDialog = useEditor((s) => s.openDialog)
   const setCopyDialogOpen = useEditor((s) => s.setCopyDialogOpen)
   const setSettingsOpen = useSettings((s) => s.setSettingsOpen)
+  const push = useToast((s) => s.push)
+  const [pinning, setPinning] = useState(false)
+
+  const pinIt = async () => {
+    const node = document.getElementById('pin-export-node')
+    if (!node) {
+      push('The canvas is not ready yet. Try again in a moment.', 'error')
+      return
+    }
+    setPinning(true)
+    try {
+      useEditor.getState().setEditing(null)
+      await new Promise((resolve) => setTimeout(resolve, 80))
+      const result = await pinItToPinterest(node, doc, doc.caption)
+      push(
+        result.blocked
+          ? `Pin downloaded${result.copied ? ' + caption copied' : ''} — allow pop-ups to open Pinterest`
+          : `Pin downloaded${result.copied ? ' + caption copied' : ''} — drop the PNG into the Pinterest tab`,
+        'success',
+      )
+    } catch (err) {
+      push(err instanceof Error ? err.message : 'The export failed.', 'error')
+    } finally {
+      setPinning(false)
+    }
+  }
 
   return (
     <header className="flex h-[65px] flex-none items-center gap-2.5 border-b border-line bg-white/90 px-3 backdrop-blur sm:px-4">
@@ -108,6 +137,14 @@ export function Header() {
           title="Product Pin Studio"
         >
           <Package size={16} className="text-rose" />
+        </button>
+        <button
+          className="icon-btn hidden md:inline-flex"
+          onClick={() => void pinIt()}
+          disabled={pinning}
+          title="Pin it: download the PNG, copy the caption, and open Pinterest"
+        >
+          {pinning ? <Loader2 size={16} className="spin" /> : <Pin size={16} className="text-rose" />}
         </button>
         <button
           className="btn btn-soft hidden sm:inline-flex"

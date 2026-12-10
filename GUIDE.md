@@ -165,16 +165,36 @@ The dialog also holds the Pinterest caption and hashtags; **Copy** puts both on 
 **Save caption** stores them with the design. The downloaded file has no watermark and uses the
 self-hosted fonts, so it matches the canvas exactly.
 
+**Pin It helper**
+Click **Pin it** in the header, in the export dialog, or on any product pin. The app saves the
+caption, copies it, downloads the PNG at 2× and opens Pinterest's pin builder in a new tab:
+
+1. The description is already filled in from the caption + hashtags.
+2. Drag the downloaded PNG into the Pinterest tab (or click **Upload** there).
+3. Pick a board and publish.
+
+Pinterest needs you to be logged in; if the tab is blocked, allow pop-ups for this site and click
+the fallback link shown in the export dialog. The image itself cannot be sent through the URL —
+Pinterest only accepts a public image URL there — so the PNG download + upload step is required.
+
 **8. Autosave, My pins, and custom templates**
 The current design is autosaved to `localStorage` ~0.5 s after every change. The header shows
-**Saved** / **Saving**. This is a single working slot, not a history.
+**Saved** / **Saving**. This is a single working slot, not a history, but it survives refresh.
 
 To keep more than one design:
 - Click **My pins** (folder icon in the top bar) → **Save current pin**.
 - Each card can be **opened**, **duplicated**, or **deleted** (delete asks for confirmation).
 - Saving again while the same pin is open updates that entry instead of creating a duplicate.
-- Saved pins live in this browser's IndexedDB. Clearing site data removes them, so download the
-  PNG from **Export pin** when you need a permanent copy.
+- Saved pins live in this browser's IndexedDB and survive refresh/restarts. Clearing site data
+  removes them; download the PNG from **Export pin** when you need a permanent copy.
+
+To back up or move the library:
+- In **My pins**, click **Export library** — this downloads one JSON file containing every saved
+  pin and custom template, including their images.
+- On another browser or device, open **My pins** → **Import library** and choose that JSON file.
+- Import merges by id: new items are added, and items with the same id are updated. Existing
+  entries that are not in the file stay untouched. Invalid files are rejected without changing
+  the library.
 
 To reuse a layout:
 - In the **Templates** tab, click **Save current design as template**.
@@ -267,11 +287,13 @@ The app no longer waits 45 seconds in the default one-scene mode — it falls ba
 | My templates | IndexedDB → `pinforge-studio` / `templates` | Yes |
 | Product Studio setup | IndexedDB → `pinforge-studio` / `studio` | Yes |
 | Product batch variants | Session memory | No — download the ZIP before reloading |
+| JSON library backup | File you download (`pinforge-library-YYYY-MM-DD.json`) | Yes — re-import in any browser/device |
 | Exported PNG/JPG | Your Downloads folder | Yes |
 
-Everything above is local to the browser and site address. Clearing site data, using private
-browsing, or opening the app from a different port/domain starts with empty local storage. The
-downloaded files are the permanent copy.
+Everything above is local to the browser and site address. Saved pins, templates, and the working
+design survive refresh and browser restarts. Clearing site data, using private browsing, or opening
+the app from a different port/domain starts with empty local storage — import the JSON backup to
+restore the library. The downloaded files are the permanent copy.
 
 ---
 
@@ -282,6 +304,7 @@ downloaded files are the permanent copy.
 - Open, duplicate, update, or delete saved pins
 - Save the current design as a reusable custom template
 - **My templates** section in the Templates tab with one-click apply and delete
+- Export the whole library to JSON and import it on another browser or device
 - All library data stays in IndexedDB on this device
 
 **Copy & AI**
@@ -309,6 +332,7 @@ downloaded files are the permanent copy.
 - Regenerate, Use this pin, PNG at 2×, caption/hashtag copy
 - Brand kit: name, website, logo, fonts, accent colour
 - Batch ZIP export with `captions.csv`
+- **Pin it** per card: download + copy caption + open Pinterest
 - Graceful gradient fallback when Pollinations is rate-limited
 
 **Design**
@@ -330,6 +354,7 @@ downloaded files are the permanent copy.
 - Watermark-free, fonts embedded in the render
 - Caption and hashtag export/copy
 - Filename derived from the design name
+- **Pin it**: saves + copies the caption, downloads 2× PNG and opens Pinterest's pin builder
 - Product batch ZIP with 2× PNGs + `captions.csv`
 
 **App**

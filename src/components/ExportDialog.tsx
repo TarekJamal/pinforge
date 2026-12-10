@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Check, ClipboardCopy, Download, FileImage, Loader2, Sparkles } from 'lucide-react'
+import { Check, ClipboardCopy, Download, FileImage, Loader2, Pin, Sparkles } from 'lucide-react'
+import type { PinCopy } from '../types'
 import { useEditor } from '../store/editor'
 import { useToast } from '../store/toast'
 import { exportPin } from '../lib/export'
+import { pinItToPinterest } from '../lib/pinit'
 import { copyText, downloadDataUrl, slugify } from '../lib/utils'
 import { Modal } from './Modal'
 import { PinPreview } from './PinPreview'
@@ -17,6 +19,8 @@ export function ExportDialog() {
   const [format, setFormat] = useState<'png' | 'jpeg'>('png')
   const [scale, setScale] = useState<1 | 2>(2)
   const [busy, setBusy] = useState(false)
+  const [pinning, setPinning] = useState(false)
+  const [blockedUrl, setBlockedUrl] = useState('')
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
   const [description, setDescription] = useState(doc.caption?.description ?? '')
@@ -26,6 +30,7 @@ export function ExportDialog() {
     if (!open) return
     setDescription(doc.caption?.description ?? '')
     setHashtags(doc.caption?.hashtags.join(' ') ?? '')
+    setBlockedUrl('')
     setError('')
   }, [open, doc.caption])
 
@@ -34,13 +39,12 @@ export function ExportDialog() {
   const outWidth = doc.width * scale
   const outHeight = doc.height * scale
 
-  const saveCaption = () => {
+  const toCopy = (): PinCopy => {
     const tags = hashtags
       .split(/[\s,]+/)
       .map((tag) => tag.trim())
       .filter(Boolean)
       .map((tag) => (tag.startsWith('#') ? tag : `#${tag}`))
-    if (!description.trim() && tags.length === 0) return
     const base =
       doc.caption ?? {
         kicker: '',
@@ -50,7 +54,13 @@ export function ExportDialog() {
         description: '',
         hashtags: [],
       }
-    setCaption({ ...base, description: description.trim(), hashtags: tags })
+    return { ...base, description: description.trim(), hashtags: tags }
+  }
+
+  const saveCaption = () => {
+    const copy = toCopy()
+    if (!copy.description && copy.hashtags.length === 0) return
+    setCaption(copy)
     push('Caption saved with this design', 'success')
   }
 
@@ -96,6 +106,37 @@ export function ExportDialog() {
     }
   }
 
+  const pinIt = async () => {
+    const node = document.getElementById('pin-export-node')
+    if (!node) {
+      setError('The canvas is not ready yet. Close this dialog and try again.')
+      return
+    }
+    const copy = toCopy()
+    if (copy.description || copy.hashtags.length) setCaption(copy)
+    setPinning(true)
+    setError('')
+    try {
+      useEditor.getState().setEditing(null)
+      await new Promise((resolve) => setTimeout(resolve, 80))
+      const result = await pinItToPinterest(node, { ...doc, caption: copy }, copy)
+      setBlockedUrl(result.blocked ? result.url : '')
+      push(
+        result.blocked
+          ? `Pin downloaded${result.copied ? ' + caption copied' : ''} — allow pop-ups, then open Pinterest below`
+          : `Pin downloaded at 2×${result.copied ? ' + caption copied' : ''} — drop the PNG into the Pinterest tab`,
+        'success',
+      )
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Export failed.'
+      setError(
+        `${message} The Pinterest tab is still open — upload the PNG there once the export works.`,
+      )
+    } finally {
+      setPinning(false)
+    }
+  }
+
   return (
     <Modal
       open={open}
@@ -109,13 +150,26 @@ export function ExportDialog() {
           <span className="hidden text-[10.5px] text-muted sm:block">
             {format.toUpperCase()} · {outWidth} × {outHeight}px
           </span>
-          <div className="flex flex-1 justify-end gap-2">
+          <div className="flex flex-1 flex-wrap justify-end gap-2">
             <button className="btn btn-soft" onClick={close}>
               Cancel
             </button>
-            <button className="btn btn-primary" onClick={() => void download()} disabled={busy}>
+            <button
+              className="btn btn-soft"
+              onClick={() => void download()}
+              disabled={busy || pinning}
+            >
               {busy ? <Loader2 size={15} className="spin" /> : <Download size={15} />}
               {busy ? 'Rendering…' : 'Download pin'}
+            </button>
+            <button
+              className="btn btn-primary"
+              onClick={() => void pinIt()}
+              disabled={busy || pinning}
+              title="Save the caption, copy it, download the PNG, and open Pinterest's pin builder"
+            >
+              {pinning ? <Loader2 size={15} className="spin" /> : <Pin size={15} />}
+              {pinning ? 'Preparing…' : 'Pin it'}
             </button>
           </div>
         </div>
@@ -196,6 +250,24 @@ export function ExportDialog() {
                 Copy
               </button>
             </div>
+          </div>
+
+          <div className="rounded-xl border border-dashed border-line-strong bg-paper/40 px-3 py-2">
+            <p className="text-[10.5px] leading-relaxed text-muted">
+              <span className="font-bold text-ink">Pin it</span> saves this caption, copies it,
+              downloads the PNG at 2× and opens Pinterest&apos;s pin builder. Drop the downloaded
+              file into that tab — the description is already filled in.
+            </p>
+            {blockedUrl && (
+              <a
+                href={blockedUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-1.5 inline-flex items-center gap-1 text-[10.5px] font-bold text-rose underline underline-offset-2"
+              >
+                Your browser blocked the tab — open Pinterest manually
+              </a>
+            )}
           </div>
 
           <p className="text-[10.5px] leading-relaxed text-muted">

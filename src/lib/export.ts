@@ -12,7 +12,18 @@ export interface ExportOptions {
 
 export async function exportPin(node: HTMLElement, options: ExportOptions): Promise<string> {
   await document.fonts?.ready
-  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  await new Promise<void>((resolve) => {
+    let settled = false
+    const finish = () => {
+      if (settled) return
+      settled = true
+      resolve()
+    }
+    requestAnimationFrame(finish)
+    // Background tabs pause requestAnimationFrame — e.g. right after the Pinterest
+    // tab opens during "Pin it". Never let the export hang waiting for that frame.
+    setTimeout(finish, 150)
+  })
 
   if (cachedFontCss === null) {
     try {
